@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuckySpin Casino</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#0d0d0d; color:#fff; }
+header { background: linear-gradient(90deg,#ff0000,#ff9900); padding:20px; text-align:center; }
+header h1 { margin:0; font-size:2em; }
+nav { display:flex; justify-content:center; gap:20px; background:#1a1a1a; padding:10px 0; }
+nav a { color:#fff; text-decoration:none; font-weight:bold; }
+nav a:hover { color:#ffcc00; }
+.container { padding:20px; }
+.games { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; }
+.game-card { background:#1a1a1a; border:2px solid #333; border-radius:10px; overflow:hidden; text-align:center; padding:10px; position:relative; }
+.game-card:hover { transform:scale(1.05); border-color:#ffcc00; transition: transform 0.3s,border 0.3s; }
+.game-card img { width:100%; display:block; transition: transform 1s ease; }
+.game-card button { margin-top:10px; padding:10px 20px; border:none; border-radius:5px; background:#ff0000; color:#fff; cursor:pointer; font-weight:bold; transition: background 0.3s; }
+.game-card button:hover { background:#ff6600; }
+footer { text-align:center; padding:20px; background:#1a1a1a; margin-top:40px; color:#888; }
+input, button { font-family: Arial; font-size: 1em; }
+.balance { font-weight:bold; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<header><h1>LuckySpin Casino</h1></header>
+<nav>
+<a href="#home">Главная</a>
+<a href="#games">Игры</a>
+<a href="#about">О нас</a>
+<a href="#contact">Контакты</a>
+</nav>
+
+<div class="container" id="home">
+<h2>Добро пожаловать!</h2>
+<div id="auth">
+<h3>Регистрация / Вход</h3>
+<input type="text" id="username" placeholder="Введите имя" />
+<button onclick="register()">Регистрация</button>
+<button onclick="login()">Вход</button>
+<p id="authMsg"></p>
+</div>
+<div id="userPanel" style="display:none;">
+<p>Привет, <span id="userName"></span>! Ваш баланс: <span id="userBalance"></span> монет</p>
+<input type="number" id="depositAmount" placeholder="Сумма пополнения" />
+<button onclick="deposit()">Пополнить баланс</button>
+</div>
+</div>
+
+<div class="container" id="games" style="display:none;">
+<h2>Игры</h2>
+<div class="games">
+<div class="game-card">
+<img id="slot1" src="https://via.placeholder.com/200x150.png?text=🍒" alt="Слот 1">
+<h3>Слот 1</h3>
+<button onclick="playSlot('slot1', 50)">Играть 50 монет</button>
+</div>
+
+<div class="game-card">
+<img id="slot2" src="https://via.placeholder.com/200x150.png?text=🍋" alt="Слот 2">
+<h3>Слот 2</h3>
+<button onclick="playSlot('slot2', 50)">Играть 50 монет</button>
+</div>
+
+<div class="game-card">
+<img id="roulette" src="https://via.placeholder.com/200x150.png?text=🎯" alt="Рулетка">
+<h3>Рулетка</h3>
+<button onclick="playRoulette(100)">Крутить 100 монет</button>
+</div>
+
+<div class="game-card">
+<img id="raketka" src="https://via.placeholder.com/200x150.png?text=🚀" alt="Ракетка">
+<h3>Ракетка</h3>
+<button onclick="playRocket(150)">Старт 150 монет</button>
+</div>
+</div>
+</div>
+
+<div class="container" id="about">
+<h2>О нас</h2>
+<p>Мы – фейковое онлайн-казино для развлечения. Игры за виртуальные монеты. Безопасность и честная игра гарантированы.</p>
+</div>
+
+<div class="container" id="contact">
+<h2>Контакты</h2>
+<p>Email: support@luckyspin.com</p>
+<p>Телефон: +7 900 000 00 00</p>
+</div>
+
+<footer>
+© 2025 LuckySpin Casino. Все права защищены.
+</footer>
+
+<script>
+const slotSymbols = ["🍒","🍋","🍉","⭐","7️⃣","🔔"];
+const rouletteNumbers = Array.from({length:36}, (_,i)=>i+1);
+const winRate = 0.7;
+
+let currentUser = null;
+
+function saveUser(user){
+  localStorage.setItem("casinoUser_"+user.name, JSON.stringify(user));
+}
+
+function getUser(name){
+  const data = localStorage.getItem("casinoUser_"+name);
+  return data?JSON.parse(data):null;
+}
+
+function register(){
+  const name = document.getElementById("username").value.trim();
+  if(!name){ document.getElementById("authMsg").innerText="Введите имя!"; return;}
+  if(getUser(name)){ document.getElementById("authMsg").innerText="Пользователь уже существует"; return;}
+  const user = {name:name, balance:1000};
+  saveUser(user);
+  document.getElementById("authMsg").innerText="Регистрация успешна!";
+}
+
+function login(){
+  const name = document.getElementById("username").value.trim();
+  const user = getUser(name);
+  if(!user){ document.getElementById("authMsg").innerText="Пользователь не найден"; return;}
+  currentUser = user;
+  document.getElementById("auth").style.display="none";
+  document.getElementById("userPanel").style.display="block";
+  document.getElementById("games").style.display="block";
+  updateBalance();
+}
+
+function updateBalance(){
+  document.getElementById("userName").innerText = currentUser.name;
+  document.getElementById("userBalance").innerText = currentUser.balance;
+}
+
+function deposit(){
+  const amount = Number(document.getElementById("depositAmount").value);
+  if(amount<=0){ alert("Введите корректную сумму"); return;}
+  currentUser.balance += amount;
+  saveUser(currentUser);
+  updateBalance();
+  alert(`Вы пополнили баланс на ${amount} монет`);
+  document.getElementById("depositAmount").value="";
+}
+
+function deduct(amount){
+  if(currentUser.balance<amount){ alert("Недостаточно монет"); return false;}
+  currentUser.balance -= amount;
+  saveUser(currentUser);
+  updateBalance();
+  return true;
+}
+
+function playSlot(slotId, bet){
+  if(!deduct(bet)) return;
+  const img = document.getElementById(slotId);
+  let spins=0;
+  const interval=setInterval(()=>{
+    const symbol = slotSymbols[Math.floor(Math.random()*slotSymbols.length)];
+    img.src=`https://via.placeholder.com/200x150.png?text=${encodeURIComponent(symbol)}`;
+    spins++;
+    if(spins>10){
+      clearInterval(interval);
+      const win=Math.random()<winRate;
+      if(win){
+        const reward=bet*2;
+        currentUser.balance+=reward;
+        saveUser(currentUser);
+        updateBalance();
+        alert(`Вы выиграли ${reward} монет!`);
+      } else { alert("Вы проиграли!"); }
+    }
+  },100);
+}
+
+function playRoulette(bet){
+  if(!deduct(bet)) return;
+  const img=document.getElementById("roulette");
+  let spins=0;
+  const interval=setInterval(()=>{
+    const number = rouletteNumbers[Math.floor(Math.random()*rouletteNumbers.length)];
+    img.src=`https://via.placeholder.com/200x150.png?text=${number}`;
+    spins++;
+    if(spins>15){
+      clearInterval(interval);
+      const win=Math.random()<winRate;
+      if(win){ const reward=bet*2; currentUser.balance+=reward; saveUser(currentUser); updateBalance(); alert(`Вы выиграли ${reward} монет!`);}
+      else alert(`Вы проиграли! Выпало число: ${number}`);
+    }
+  },80);
+}
+
+function playRocket(bet){
+  if(!deduct(bet)) return;
+  const img=document.getElementById("raketka");
+  img.style.transition="none";
+  img.style.transform="translateY(0) scale(1)";
+  const win=Math.random()<winRate;
+  void img.offsetWidth;
+  img.style.transition="transform 2s ease-out, opacity 2s ease-out";
+  if(win){ img.style.transform="translateY(-300px) scale(1.2)"; setTimeout(()=>{ const reward=bet*2; currentUser.balance+=reward; saveUser(currentUser); updateBalance(); alert(`Вы выиграли ${reward} монет!`);},2000);}
+  else{ img.style.transform="scale(0) rotate(360deg)"; setTimeout(()=>alert("Ракетка взорвалась!"),2000);}
+}
+</script>
+</body>
+</html>
